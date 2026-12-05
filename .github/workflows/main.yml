@@ -1,4 +1,4 @@
-name: Depot Kontrolltest
+name: Depot Originalquellentest
 
 on:
   workflow_dispatch:
@@ -11,31 +11,56 @@ permissions:
   contents: read
 
 jobs:
-  kontrolltest:
+  quellentest:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
-
     steps:
-      - name: Unabhaengige Python-Pruefung
+      - name: Originalquelle pruefen
         run: |
           python3 - <<'PY'
-          from decimal import Decimal
+          import urllib.request
+          import re
+          import html
+          import hashlib
 
-          def pruefen(alt, neu, behauptung):
-              ergebnis = (Decimal(neu) / Decimal(alt) - 1) * 100
-              if ergebnis != Decimal(behauptung):
-                  raise ValueError("Falsches Ergebnis")
-              return ergebnis
+          url = ("https://www.microsoft.com/en-us/"
+                 "Investor/earnings/FY-2025-Q4/"
+                 "income-statements")
 
-          assert pruefen(100, 120, 20) == 20
-          print("TEST 1: Richtige Berechnung akzeptiert")
+          with urllib.request.urlopen(url, timeout=30) as r:
+              if r.status != 200:
+                  raise RuntimeError("Quellenabruf fehlgeschlagen")
+              if not r.geturl().startswith("https://www.microsoft.com/"):
+                  raise RuntimeError("Unzulaessige Weiterleitung")
+              raw = r.read()
 
-          try:
-              pruefen(100, 120, 999)
-          except ValueError:
-              print("TEST 2: Falsche Berechnung abgewiesen")
-          else:
-              raise RuntimeError("Kontrolle versagt")
+          print("Quelle:", url)
+          print("SHA256:", hashlib.sha256(raw).hexdigest())
 
-          print("KONTROLLTEST BESTANDEN")
+          def clean(s):
+              return html.unescape(re.sub(r"<[^>]*>", "", s)).strip()
+
+          values = set()
+          for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", raw.decode("utf-8"), re.S | re.I):
+              cells = [clean(c) for c in re.findall(
+                  r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row, re.S | re.I)]
+              if "Total revenue" in cells:
+                  tail = cells[cells.index("Total revenue")+1:]
+                  nums = [int(c.replace(",", "")) for c in tail
+                          if re.fullmatch(r"\d[\d,]*", c)]
+                  if len(nums) == 3:
+                      values.add(nums[0])
+
+          if len(values) != 1:
+              raise RuntimeError("Quelle nicht eindeutig auswertbar")
+
+          revenue = values.pop()
+          print("Abgerufener Umsatz:", revenue, "Mio. USD")
+
+          assert revenue == 281724
+          print("TEST 1: Richtiger Umsatz bestaetigt")
+
+          assert revenue != 999999
+          print("TEST 2: Falscher Umsatz abgewiesen")
+          print("QUELLENTEST BESTANDEN")
           PY
