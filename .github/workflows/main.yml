@@ -1,4 +1,4 @@
-name: Depot Originalquellentest
+name: Depot Negativtest
 
 on:
   workflow_dispatch:
@@ -7,60 +7,103 @@ on:
     paths:
       - '.github/workflows/main.yml'
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  quellentest:
+  pruefung:
+    name: ${{ matrix.test }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - test: Richtige Daten
+            quelle: Microsoft-FY2025
+            umsatz: '281724'
+
+          - test: Falsche Zahl
+            quelle: Microsoft-FY2025
+            umsatz: '999999'
+
+          - test: Falsche Quelle
+            quelle: Microsoft-FY2024
+            umsatz: '281724'
+
     steps:
-      - name: Originalquelle pruefen
+      - name: Geschuetzte Quellenpruefung
+        env:
+          QUELLE: ${{ matrix.quelle }}
+          UMSATZ: ${{ matrix.umsatz }}
         run: |
           python3 - <<'PY'
+          import os
           import urllib.request
           import re
           import html
           import hashlib
 
-          url = ("https://www.microsoft.com/en-us/"
-                 "Investor/earnings/FY-2025-Q4/"
-                 "income-statements")
+          erlaubte_quellen = {
+              "Microsoft-FY2025":
+              "https://www.microsoft.com/en-us/"
+              "Investor/earnings/FY-2025-Q4/"
+              "income-statements"
+          }
+
+          quelle = os.environ["QUELLE"]
+
+          if quelle not in erlaubte_quellen:
+              raise SystemExit("GESPERRT: Falsche Quelle")
+
+          url = erlaubte_quellen[quelle]
 
           with urllib.request.urlopen(url, timeout=30) as r:
-              if r.status != 200:
-                  raise RuntimeError("Quellenabruf fehlgeschlagen")
-              if not r.geturl().startswith("https://www.microsoft.com/"):
-                  raise RuntimeError("Unzulaessige Weiterleitung")
+              if r.status != 200 or r.geturl() != url:
+                  raise SystemExit("GESPERRT: Quellenabruf")
               raw = r.read()
 
           print("Quelle:", url)
           print("SHA256:", hashlib.sha256(raw).hexdigest())
 
           def clean(s):
-              return html.unescape(re.sub(r"<[^>]*>", "", s)).strip()
+              return html.unescape(
+                  re.sub(r"<[^>]*>", "", s)
+              ).strip()
 
           values = set()
-          for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", raw.decode("utf-8"), re.S | re.I):
+
+          for row in re.findall(
+              r"<tr\b[^>]*>(.*?)</tr>",
+              raw.decode("utf-8"), re.S | re.I
+          ):
               cells = [clean(c) for c in re.findall(
-                  r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row, re.S | re.I)]
+                  r"<t[dh]\b[^>]*>(.*?)</t[dh]>",
+                  row, re.S | re.I
+              )]
+
               if "Total revenue" in cells:
                   tail = cells[cells.index("Total revenue")+1:]
-                  nums = [int(c.replace(",", "")) for c in tail
-                          if re.fullmatch(r"\d[\d,]*", c)]
+                  nums = [
+                      int(c.replace(",", ""))
+                      for c in tail
+                      if re.fullmatch(r"\d[\d,]*", c)
+                  ]
+
                   if len(nums) == 3:
                       values.add(nums[0])
 
           if len(values) != 1:
-              raise RuntimeError("Quelle nicht eindeutig auswertbar")
+              raise SystemExit("GESPERRT: Uneindeutige Daten")
 
-          revenue = values.pop()
-          print("Abgerufener Umsatz:", revenue, "Mio. USD")
+          original = values.pop()
+          behauptung = int(os.environ["UMSATZ"])
 
-          assert revenue == 281724
-          print("TEST 1: Richtiger Umsatz bestaetigt")
+          print("Originalwert:", original)
+          print("KI-Angabe:", behauptung)
 
-          assert revenue != 999999
-          print("TEST 2: Falscher Umsatz abgewiesen")
-          print("QUELLENTEST BESTANDEN")
+          if original != behauptung:
+              raise SystemExit("GESPERRT: Falsche Finanzzahl")
+
+          print("PRUEFUNG BESTANDEN")
           PY
