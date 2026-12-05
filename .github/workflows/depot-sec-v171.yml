@@ -1,0 +1,266 @@
+name: Depot SEC V171
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/depot-sec-v171.yml'
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: 'Research-Stichtag (YYYY-MM-DD)'
+        required: true
+        default: '2026-12-05'
+        type: string
+      claims_json:
+        description: 'Nur oeffentliche Finanzdaten; JSON-Array oder []'
+        required: true
+        default: '[]'
+        type: string
+
+permissions: {}
+
+jobs:
+  sec_pruefung:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AS_OF: ${{ inputs.as_of || '2026-12-05' }}
+      CLAIMS_JSON: ${{ inputs.claims_json || '[]' }}
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Quellcode und Regressionstests
+        run: |
+          cat > secure_sec.py <<'DEPOT_PY'
+          """Depot V171: SEC annual historical facts; no investment or ranking release."""
+          import datetime as dt
+          import hashlib
+          import json
+          import os
+          import re
+          import sys
+          import time
+          import urllib.request
+          from decimal import Decimal, localcontext
+
+          COMPANIES = {'AVGO':1730168,'AMD':2488,'MRVL':1835632,'ADI':6281,
+                       'COHR':820318,'MCHP':827054,'LITE':1633978,'SNDK':2023554,
+                       'TXN':97476,'WDC':106040}
+          TAGS = {'revenue':('RevenueFromContractWithCustomerExcludingAssessedTax','Revenues','SalesRevenueNet'),
+                  'net_income_parent':('NetIncomeLoss',),
+                  'operating_cash_flow':('NetCashProvidedByUsedInOperatingActivities',),
+                  'cash_capex_ppe':('PaymentsToAcquirePropertyPlantAndEquipment',)}
+          BASE = 'https://data.sec.gov/'
+
+          class Blocked(ValueError):
+              pass
+
+          def need(ok, reason):
+              if not ok: raise Blocked(reason)
+
+          def unique_pairs(pairs):
+              out = {}
+              for key, value in pairs:
+                  need(key not in out, 'duplicate JSON key')
+                  out[key] = value
+              return out
+
+          def parse_json(raw):
+              return json.loads(raw, object_pairs_hook=unique_pairs,
+                                parse_constant=lambda x: (_ for _ in ()).throw(Blocked('non-finite JSON')))
+
+          def date(s):
+              need(type(s) is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}', s), 'invalid date')
+              return dt.date.fromisoformat(s)
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  raise Blocked('unexpected redirect')
+
+          def fetch(path):
+              need(re.fullmatch(r'(?:submissions/CIK\d{10}|api/xbrl/companyfacts/CIK\d{10})\.json',path), 'source path not permitted')
+              url = BASE + path
+              contact = os.getenv('SEC_CONTACT','').strip() or 'https://github.com/Schalke-Fan/Depot-Prueftest'
+              req = urllib.request.Request(url, headers={'User-Agent':'Depot-Prueftest '+contact,'Accept':'application/json'})
+              time.sleep(.25)
+              with urllib.request.build_opener(NoRedirect()).open(req, timeout=30) as r:
+                  need(r.status == 200 and r.geturl() == url, 'wrong HTTP status or URL')
+                  need(r.headers.get_content_type() == 'application/json','not JSON')
+                  raw = r.read(64*1024*1024+1)
+              need(len(raw)<=64*1024*1024,'response too large')
+              return parse_json(raw), hashlib.sha256(raw).hexdigest()
+
+          def filing_for(sub, ticker, cik, cutoff):
+              need(int(sub['cik'])==cik and ticker in sub['tickers'], 'wrong issuer or ticker')
+              recent = sub['filings']['recent']
+              cols = ('form','filingDate','reportDate','accessionNumber','primaryDocument')
+              need(len({len(recent[k]) for k in cols})==1,'malformed filing list')
+              rows = [dict(zip(cols, v)) for v in zip(*(recent[k] for k in cols))]
+              annual = [r for r in rows if r['form']=='10-K' and date(r['filingDate'])<=cutoff and date(r['reportDate'])<=cutoff]
+              need(bool(annual),'no eligible annual filing in recent submissions')
+              r = max(annual,key=lambda x:(x['reportDate'],x['filingDate']))
+              need(date(r['reportDate'])<=date(r['filingDate']),'invalid filing chronology')
+              need(bool(re.fullmatch(r'\d{10}-\d{2}-\d{6}',r['accessionNumber'])),'invalid accession')
+              need(bool(re.fullmatch(r'[A-Za-z0-9_.-]+\.htm[l]?',r['primaryDocument'])),'invalid document path')
+              amendments = [a['accessionNumber'] for a in rows if a['form']=='10-K/A' and a['reportDate']==r['reportDate'] and date(a['filingDate'])<=cutoff]
+              r['amendments_unreviewed']=amendments
+              return r
+
+          def facts_for(facts, ticker, cik, filing):
+              need(int(facts['cik'])==cik,'wrong companyfacts issuer')
+              end=filing['reportDate']; acc=filing['accessionNumber']; filed=filing['filingDate']
+              url=BASE+f'api/xbrl/companyfacts/CIK{cik:010d}.json'
+              doc=f'https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace("-","")}/{filing["primaryDocument"]}'
+              out={}; blocked={}
+              for metric,tags in TAGS.items():
+                  try:
+                      vals=[]
+                      for tag in tags:
+                          entries=facts['facts']['us-gaap'].get(tag,{}).get('units',{}).get('USD',[])
+                          for x in entries:
+                              if x.get('accn')!=acc or x.get('end')!=end or x.get('filed')!=filed or x.get('form')!='10-K' or x.get('fp')!='FY': continue
+                              if not x.get('start'): continue
+                              duration=(date(end)-date(x['start'])).days+1
+                              if not 350<=duration<=380: continue
+                              need(type(x['val']) is int,'non-integer USD amount')
+                              vals.append((x['start'],x['val'],tag))
+                      need(bool(vals),'no exact annual USD fact')
+                      need(len({(v[0],v[1]) for v in vals})==1,'conflicting annual facts or periods')
+                      start,val=vals[0][:2]
+                      need(metric!='revenue' or val>0,'nonpositive revenue')
+                      need(metric!='cash_capex_ppe' or val>=0,'negative capex payment')
+                      out[metric]={'ticker':ticker,'cik':cik,'metric':metric,'start':start,'end':end,'filed':filed,'accession':acc,'unit':'USD','value':val,'source':url,'filing':doc,'tags':sorted({v[2] for v in vals})}
+                  except (Blocked, KeyError, TypeError, ValueError) as e:
+                      blocked[metric]=str(e)
+              # Ratios may not mix periods even within one filing.
+              if len({(v['start'],v['end']) for v in out.values()})>1:
+                  blocked['period_alignment']='annual metrics use different periods'
+              return out,blocked
+
+          CLAIM_KEYS=('ticker','cik','metric','start','end','filed','accession','unit','value','source','filing')
+          def check_claim(claim, results):
+              need(type(claim) is dict and set(claim)==set(CLAIM_KEYS),'claim schema mismatch')
+              need(type(claim['value']) is int and type(claim['cik']) is int,'claim must use integer USD and CIK')
+              need(claim['ticker'] in COMPANIES and claim['metric'] in TAGS,'unknown issuer or metric')
+              result=results.get(claim['ticker'],{})
+              need(not result.get('error'),'issuer not verified')
+              need(not result.get('amendments_unreviewed'),'10-K/A needs review')
+              need('period_alignment' not in result.get('blocked',{}),'period alignment unresolved')
+              reference=result.get('facts',{}).get(claim['metric'])
+              need(reference is not None,'source fact unavailable')
+              for key in CLAIM_KEYS:
+                  need(type(claim[key]) is type(reference[key]) and claim[key]==reference[key], 'mismatch: '+key)
+              return True
+
+          def calculate(facts, blocked):
+              if 'period_alignment' in blocked: return {}
+              result={}
+              with localcontext() as ctx:
+                  ctx.prec=32
+                  if {'revenue','net_income_parent'}<=facts.keys():
+                      result['net_income_parent_to_revenue_pct']=str((Decimal(facts['net_income_parent']['value'])*100/Decimal(facts['revenue']['value'])).quantize(Decimal('.0001')))
+                  if {'operating_cash_flow','cash_capex_ppe'}<=facts.keys():
+                      result['ocf_minus_cash_ppe_usd']=facts['operating_cash_flow']['value']-facts['cash_capex_ppe']['value']
+              return result
+
+          def main():
+              cutoff=date(os.getenv('AS_OF') or dt.date.today().isoformat())
+              need(cutoff<=dt.datetime.now(dt.timezone.utc).date(),'future cutoff')
+              claims=parse_json(os.getenv('CLAIMS_JSON') or '[]')
+              need(type(claims) is list and len(claims)<=40,'claims must be list <=40')
+              results={}
+              for ticker,cik in COMPANIES.items():
+                  try:
+                      sub,sh=fetch(f'submissions/CIK{cik:010d}.json')
+                      filing=filing_for(sub,ticker,cik,cutoff)
+                      raw,fh=fetch(f'api/xbrl/companyfacts/CIK{cik:010d}.json')
+                      facts,blocked=facts_for(raw,ticker,cik,filing)
+                      results[ticker]={'filing':filing,'submissions_sha256':sh,'companyfacts_sha256':fh,'facts':facts,'blocked':blocked,'amendments_unreviewed':filing['amendments_unreviewed'],'calculations':calculate(facts,blocked)}
+                  except Exception as e:
+                      results[ticker]={'error':type(e).__name__+': '+str(e)[:250]}
+              checks=[]; seen=set()
+              for i,c in enumerate(claims):
+                  try:
+                      need(type(c) is dict,'invalid claim')
+                      key=(c.get('ticker'),c.get('metric'))
+                      need(key not in seen,'duplicate claim'); seen.add(key)
+                      check_claim(c,results); checks.append({'index':i,'status':'MATCH'})
+                  except (ValueError,TypeError,KeyError) as e:
+                      checks.append({'index':i,'status':'BLOCKED','reason':str(e)})
+              complete=all(not r.get('error') and not r.get('blocked') and not r.get('amendments_unreviewed') and set(r.get('facts',{}))==set(TAGS) for r in results.values())
+              matched=all(c['status']=='MATCH' for c in checks)
+              output={'schema':'Depot-SEC-V171','as_of':str(cutoff),'run_id':os.getenv('GITHUB_RUN_ID'),'commit':os.getenv('GITHUB_SHA'),'data_complete':complete,'claims_checked':len(checks),'claim_results':checks,'issuers':results,'research_release':False,'purchase_release':False,'rank_release':False}
+              print(json.dumps(output,indent=2,ensure_ascii=True,sort_keys=True))
+              return 0 if complete and matched else 1
+
+          if __name__=='__main__':
+              sys.exit(main())
+          DEPOT_PY
+          cat > test_secure_sec.py <<'DEPOT_TEST'
+          import copy, datetime as dt, unittest
+          from secure_sec import *
+
+          class GateTests(unittest.TestCase):
+              def setUp(self):
+                  self.cik=1730168; self.ticker='AVGO'; self.cut=dt.date(2026,12,5)
+                  self.sub={'cik':str(self.cik),'tickers':['AVGO'],'filings':{'recent':{'form':['10-K','10-Q','10-K'],'filingDate':['2025-12-18','2026-09-10','2026-12-18'],'reportDate':['2025-11-02','2026-08-02','2026-11-01'],'accessionNumber':['0001730168-25-000121','0001730168-26-000099','0001730168-26-000121'],'primaryDocument':['avgo-20251102.htm','q.htm','next.htm']}}}
+                  self.filing=filing_for(self.sub,self.ticker,self.cik,self.cut)
+                  self.fact={'start':'2024-11-04','end':'2025-11-02','filed':'2025-12-18','accn':'0001730168-25-000121','form':'10-K','fp':'FY','val':100}
+                  self.raw={'cik':self.cik,'facts':{'us-gaap':{tags[0]:{'units':{'USD':[dict(self.fact,val=v)]}} for tags,v in zip(TAGS.values(),[100,20,30,10])}}}
+              def out(self):return facts_for(self.raw,self.ticker,self.cik,self.filing)
+              def result(self):
+                  f,b=self.out();return {self.ticker:{'facts':f,'blocked':b,'amendments_unreviewed':[]}}
+              def claim(self):return {k:self.out()[0]['revenue'][k] for k in CLAIM_KEYS}
+              def test_correct(self):self.assertTrue(check_claim(self.claim(),self.result()))
+              def test_calculations(self):self.assertEqual(calculate(*self.out()),{'net_income_parent_to_revenue_pct':'20.0000','ocf_minus_cash_ppe_usd':20})
+              def test_asof(self):self.assertEqual(self.filing['reportDate'],'2025-11-02')
+              def test_wrong_issuer(self):
+                  with self.assertRaises(Blocked): filing_for(self.sub,'AMD',self.cik,self.cut)
+              def test_wrong_cik(self):
+                  self.raw['cik']=2488
+                  with self.assertRaises(Blocked):self.out()
+              def test_bad_values_and_metadata(self):
+                  for k,v in [('ticker','AMD'),('cik',2488),('start','2025-01-01'),('end','2025-12-31'),('filed','2025-12-19'),('unit','EUR'),('accession','0001730168-24-000121'),('value',999999),('value',100.0),('value',True),('source','https://fake.example'),('filing','https://fake.example'),('metric','net_income_parent')]:
+                      with self.subTest(k=k,v=v):
+                          c=self.claim();c[k]=v
+                          with self.assertRaises(Blocked):check_claim(c,self.result())
+              def test_no_self_release(self):
+                  c=self.claim();c['release']=True
+                  with self.assertRaises(Blocked):check_claim(c,self.result())
+              def test_missing_field(self):
+                  c=self.claim();del c['unit']
+                  with self.assertRaises(Blocked):check_claim(c,self.result())
+              def test_duplicate_json(self):
+                  with self.assertRaises(Blocked):parse_json('{"value":1,"value":2}')
+              def test_nan(self):
+                  with self.assertRaises(Blocked):parse_json('{"value":NaN}')
+              def test_conflict(self):
+                  self.raw['facts']['us-gaap']['Revenues']={'units':{'USD':[dict(self.fact,val=99)]}}
+                  self.assertIn('revenue',self.out()[1])
+              def test_quarter(self):
+                  self.raw['facts']['us-gaap'][TAGS['revenue'][0]]['units']['USD'][0]['start']='2025-08-01'
+                  self.assertIn('revenue',self.out()[1])
+              def test_wrong_accession(self):
+                  self.raw['facts']['us-gaap'][TAGS['revenue'][0]]['units']['USD'][0]['accn']='bad'
+                  self.assertIn('revenue',self.out()[1])
+              def test_wrong_unit(self):
+                  self.raw['facts']['us-gaap'][TAGS['revenue'][0]]['units']['EUR']=self.raw['facts']['us-gaap'][TAGS['revenue'][0]]['units'].pop('USD')
+                  self.assertIn('revenue',self.out()[1])
+              def test_amendment(self):
+                  r=self.result();r[self.ticker]['amendments_unreviewed']=['amendment']
+                  with self.assertRaises(Blocked):check_claim(self.claim(),r)
+              def test_missing_capex(self):
+                  del self.raw['facts']['us-gaap'][TAGS['cash_capex_ppe'][0]]
+                  self.assertNotIn('ocf_minus_cash_ppe_usd',calculate(*self.out()))
+              def test_mixed_period(self):
+                  self.raw['facts']['us-gaap'][TAGS['net_income_parent'][0]]['units']['USD'][0]['start']='2024-11-05'
+                  self.assertEqual(calculate(*self.out()),{})
+              def test_source_path(self):
+                  with self.assertRaises(Blocked):fetch('https://fake.example')
+
+          if __name__=='__main__': unittest.main()
+          DEPOT_TEST
+          python3 -m unittest -v
+      - name: SEC Originaldaten und Nachrechnung
+        run: python3 -u secure_sec.py
