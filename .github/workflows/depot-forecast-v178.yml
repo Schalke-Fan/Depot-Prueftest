@@ -1,0 +1,646 @@
+name: Depot Prognosequellen V178
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/depot-forecast-v178.yml'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  quellenabgleich:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Regressionstests
+        run: |
+          cat > models.json <<'DEPOT_V178_0'
+          {
+            "AVGO": {
+              "price": "317.18",
+              "price_date": "2026-12-04",
+              "period": "FY2028E (ends Oct/Nov 2028), forward at 2027-12-05 target",
+              "basis": "Adjusted diluted EPS, not GAAP; share dilution already conceptually included in published adjusted EPS, no double deduction; no exact future share count. Constant 2.60 USD dividend assumption (4x 0.65), not announced future amounts.",
+              "scenarios": {
+                "bear": {
+                  "eps": "24.83",
+                  "multiple": "10.0",
+                  "dividends": "2.6"
+                },
+                "base": {
+                  "eps": "30.39",
+                  "multiple": "17",
+                  "dividends": "2.6"
+                },
+                "bull": {
+                  "eps": "35",
+                  "multiple": "20",
+                  "dividends": "2.6"
+                }
+              },
+              "archived_return": {
+                "bear": "-0.208966517434895",
+                "base": "0.6370199886499779",
+                "bull": "1.2151459738949493"
+              },
+              "archived_panel": {
+                "low": "24.74",
+                "mean": "30.47",
+                "high": "43.35",
+                "n": "40"
+              }
+            },
+            "AMD": {
+              "price": "451.14",
+              "price_date": "2026-12-04",
+              "period": "Calendar FY2028E, forward at 2027-12-05",
+              "basis": "FMP EPS, inferred adjusted/pro forma from cross-source corroboration; dilution assumptions unspecified; no further automatic deduction, separate stress; no dividends assumed.",
+              "scenarios": {
+                "bear": {
+                  "eps": "21.63",
+                  "multiple": "18.7",
+                  "dividends": "0"
+                },
+                "base": {
+                  "eps": "26.3",
+                  "multiple": "25",
+                  "dividends": "0"
+                },
+                "bull": {
+                  "eps": "33.58",
+                  "multiple": "30",
+                  "dividends": "0"
+                }
+              },
+              "archived_return": {
+                "bear": "-0.10342465753424658",
+                "base": "0.45741898302079176",
+                "bull": "1.233009708737864"
+              },
+              "archived_panel": {
+                "low": "21.63",
+                "mean": "26.30",
+                "high": "33.58",
+                "n": "39"
+              }
+            },
+            "MRVL": {
+              "price": "151.91",
+              "price_date": "2026-12-04",
+              "period": "FY2029 ending January2029 ~ CY2028 (standalone)",
+              "basis": "Standalone management FY29 estimate approx USD13, not the opaque FMP panel. Conditional merger branch uses management USD14 and explicit same-multiple sensitivity; no additional dilution or synergies added.",
+              "scenarios": {
+                "bear": {
+                  "eps": "8.48",
+                  "multiple": "10.0",
+                  "dividends": "0.24"
+                },
+                "base": {
+                  "eps": "13",
+                  "multiple": "19",
+                  "dividends": "0.24"
+                },
+                "bull": {
+                  "eps": "13",
+                  "multiple": "22",
+                  "dividends": "0.24"
+                }
+              },
+              "archived_return": {
+                "bear": "-0.4401948522151274",
+                "base": "0.6275426239220592",
+                "bull": "0.8842735830425912"
+              },
+              "archived_panel": null
+            },
+            "ADI": {
+              "price": "350.09",
+              "price_date": "2026-12-04",
+              "period": "FY2028 ending October 2028",
+              "basis": "S&P adjusted FY28 EPS base19.78; GNG FY28 low/high15.77/24.00; 4x latest dividend1.10 assumption.",
+              "scenarios": {
+                "bear": {
+                  "eps": "15.77",
+                  "multiple": "18.0",
+                  "dividends": "4.4"
+                },
+                "base": {
+                  "eps": "19.78",
+                  "multiple": "21",
+                  "dividends": "4.4"
+                },
+                "bull": {
+                  "eps": "24",
+                  "multiple": "24",
+                  "dividends": "4.4"
+                }
+              },
+              "archived_return": {
+                "bear": "-0.17661172841269387",
+                "base": "0.19906309806049882",
+                "bull": "0.6578594075809079"
+              },
+              "archived_panel": {
+                "low": "15.77",
+                "mean": "19.80",
+                "high": "24.00",
+                "n": "27"
+              }
+            },
+            "COHR": {
+              "price": "244.3",
+              "price_date": "2026-12-04",
+              "period": "FY2028 ending June 2028",
+              "basis": "LSEG FY28 adjusted EPS15.75 low12.47 high18.04; no common dividend assumed.",
+              "scenarios": {
+                "bear": {
+                  "eps": "12.47",
+                  "multiple": "18.0",
+                  "dividends": "0"
+                },
+                "base": {
+                  "eps": "15.75",
+                  "multiple": "22",
+                  "dividends": "0"
+                },
+                "bull": {
+                  "eps": "18.04",
+                  "multiple": "26",
+                  "dividends": "0"
+                }
+              },
+              "archived_return": {
+                "bear": "-0.0812116250511666",
+                "base": "0.4183381088825213",
+                "bull": "0.9199345067539908"
+              },
+              "archived_panel": {
+                "low": "12.47",
+                "mean": "15.75",
+                "high": "18.04",
+                "n": "24"
+              }
+            },
+            "MCHP": {
+              "price": "62.5",
+              "price_date": "2026-12-04",
+              "period": "FY2029 ending March 2029",
+              "basis": "SignalEdge FY29 EPS5.16 range4.30\u20135.66 n5; proxy for adjusted EPS corroborated by Kaplio adjusted FY29 5.09; basis uncertainty explicit. Dividend1.82 assumed.",
+              "scenarios": {
+                "bear": {
+                  "eps": "4.3",
+                  "multiple": "13.0",
+                  "dividends": "1.82"
+                },
+                "base": {
+                  "eps": "5.16",
+                  "multiple": "16",
+                  "dividends": "1.82"
+                },
+                "bull": {
+                  "eps": "5.66",
+                  "multiple": "19",
+                  "dividends": "1.82"
+                }
+              },
+              "archived_return": {
+                "bear": "-0.07648",
+                "base": "0.35007999999999995",
+                "bull": "0.74976"
+              },
+              "archived_panel": {
+                "low": "4.30",
+                "mean": "5.16",
+                "high": "5.66",
+                "n": "5"
+              }
+            },
+            "LITE": {
+              "price": "577.87",
+              "price_date": "2026-12-04",
+              "period": "Calendar 2028 standalone, target Dec2027",
+              "basis": "Standalone CY28 EPS approx 43.1 inferred consistently from JPM 560.50/13 and 948.50/22, both rounded fairness-analysis values. Bull approx64.7 inferred from Citi 1230/19 and 1390/21.5. These are historical documented standalone estimates, not current proprietary models. Current panel CY28 time-weighted46.725 is cross-check only.",
+              "scenarios": {
+                "bear": {
+                  "eps": "34.45",
+                  "multiple": "13.0",
+                  "dividends": "0"
+                },
+                "base": {
+                  "eps": "43.1",
+                  "multiple": "19",
+                  "dividends": "0"
+                },
+                "bull": {
+                  "eps": "64.7",
+                  "multiple": "21.5",
+                  "dividends": "0"
+                }
+              },
+              "archived_return": {
+                "bear": "-0.2249987021302369",
+                "base": "0.41710073199854625",
+                "bull": "1.4072023119386712"
+              },
+              "archived_panel": null
+            },
+            "SNDK": {
+              "price": "102.46",
+              "price_date": "2026-12-04",
+              "period": "FY2028 ending June2028, with calendar 2028 time-weighted sensitivity",
+              "basis": "S&P FY28 normalized EPS35.48 after split, prior stress and high estimate retained. Explicit unchanged implied PE alternative and cash-flow/contract rationale; no dividend.",
+              "scenarios": {
+                "bear": {
+                  "eps": "31.07",
+                  "multiple": "3.1",
+                  "dividends": "0"
+                },
+                "base": {
+                  "eps": "35.48",
+                  "multiple": "4",
+                  "dividends": "0"
+                },
+                "bull": {
+                  "eps": "40.54",
+                  "multiple": "6.5",
+                  "dividends": "0"
+                }
+              },
+              "archived_return": {
+                "bear": "-0.05995510443099746",
+                "base": "0.3851259027913332",
+                "bull": "1.5718329104040603"
+              },
+              "archived_panel": {
+                "low": "31.07",
+                "mean": "35.86",
+                "high": "40.54",
+                "n": "15"
+              }
+            },
+            "TXN": {
+              "price": "282.19",
+              "price_date": "2026-12-04",
+              "period": "FY2028 ends December2028",
+              "basis": "BullBay FY28 adjusted EPS14.46, low12.46 high19.10, dividends6.08 annualized from1.52 quarterly.",
+              "scenarios": {
+                "bear": {
+                  "eps": "12.46",
+                  "multiple": "19.0",
+                  "dividends": "6.08"
+                },
+                "base": {
+                  "eps": "14.46",
+                  "multiple": "23.5",
+                  "dividends": "6.08"
+                },
+                "bull": {
+                  "eps": "19.1",
+                  "multiple": "26",
+                  "dividends": "6.08"
+                }
+              },
+              "archived_return": {
+                "bear": "-0.13951592898401785",
+                "base": "0.22573443424642958",
+                "bull": "0.7813529891208051"
+              },
+              "archived_panel": {
+                "low": "12.46",
+                "mean": "14.46",
+                "high": "19.10",
+                "n": "12"
+              }
+            },
+            "WDC": {
+              "price": "315.64",
+              "price_date": "2026-12-04",
+              "period": "FY2028 ends near June2028",
+              "basis": "S&P FY28 adjusted EPS39.70; Tenet observed low30.09 high48.55 as range proxy; dividend0.70 annualized.",
+              "scenarios": {
+                "bear": {
+                  "eps": "30.09",
+                  "multiple": "9.0",
+                  "dividends": "0.7"
+                },
+                "base": {
+                  "eps": "39.7",
+                  "multiple": "13",
+                  "dividends": "0.7"
+                },
+                "bull": {
+                  "eps": "48.55",
+                  "multiple": "16",
+                  "dividends": "0.7"
+                }
+              },
+              "archived_return": {
+                "bear": "-0.1398111772905842",
+                "base": "0.6373083259409458",
+                "bull": "1.463249271321759"
+              },
+              "archived_panel": {
+                "low": "30.09",
+                "mean": "40.20",
+                "high": "48.55",
+                "n": "17"
+              }
+            }
+          }
+          DEPOT_V178_0
+          cat > audit_forecasts.py <<'DEPOT_V178_1'
+          """V177: read-only independent scenario arithmetic + source-specific published estimates.
+          No investment, research or ranking release. Model inputs are archived assumptions.
+          """
+          import datetime as dt, hashlib, json, os, re, sys, time, urllib.request
+          from decimal import Decimal as D, localcontext
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          CUTOFF=dt.date(2026,12,5)
+          TICKERS=set('AVGO AMD MRVL ADI COHR MCHP LITE SNDK TXN WDC'.split())
+          SOURCES={t:(f'https://deltascreener.com/stock/{t}/forecast','delta','2028') for t in ('AVGO','AMD','SNDK','WDC')}
+          SOURCES.update(ADI=('https://bullbay.com/stocks/analog-devices/forecasts','bull','2028e'),TXN=('https://bullbay.com/stocks/texas-instruments/forecasts','bull','2028e'),COHR=('https://tickerbase.app/companies/us/COHR/forecast','ticker','FY2028'),MCHP=('https://signaledge.tech/stocks/mchp/analysts','signal','Mar 2029'))
+          ALTERNATIVES={'COHR':('https://deltascreener.com/stock/COHR/forecast','delta','2028'),'MCHP':('https://bullbay.com/stocks/microchip-technology/forecasts','bull','2029e')}
+          S4='https://investor.marvell.com/sec-filings/all-sec-filings/content/0001104659-26-133358/tm2630233-1_s4.htm'
+          M425='https://investor.marvell.com/sec-filings/all-sec-filings/content/0001104659-26-133394/tm2630233d5_425.htm'
+          class Blocked(ValueError): pass
+          def need(ok,msg):
+              if not ok: raise Blocked(msg)
+          def norm(s): return ' '.join(s.replace('\u200b','').split())
+          def num(s):
+              need(type(s) is str and re.fullmatch(r'\$?-?\d+(?:\.\d+)?',s) is not None,'not a plain USD number')
+              x=D(s.lstrip('$'));need(x.is_finite(),'non-finite');return x
+          def only(items):
+              need(len(items)==1,'missing or ambiguous evidence');return items[0]
+          class Page(HTMLParser):
+              def __init__(self,raw,table_mode=True):
+                  super().__init__(convert_charrefs=True); self.table_mode=table_mode; self.tables=[];self.table=None;self.row=None;self.cell=None;self.head=None;self.heads=[];self.h1=[];self.parts=[];self.hidden=0
+                  self.feed(raw);self.close()
+              def handle_starttag(self,t,a):
+                  if t in ('script','style'): self.hidden+=1
+                  if self.hidden:return
+                  if t in ('h1','h2','h3','h4'): self.head=[t,[]]
+                  if t=='table' and self.table_mode:
+                      need(self.table is None,'nested table unsupported');self.table=[self.heads[-1] if self.heads else '',[]]
+                  if t=='tr' and self.table is not None:self.row=[]
+                  if t in ('td','th') and self.row is not None:self.cell=[]
+              def handle_data(self,d):
+                  if self.hidden:return
+                  self.parts.append(d)
+                  if self.head is not None:self.head[1].append(d)
+                  if self.cell is not None:self.cell.append(d)
+              def handle_endtag(self,t):
+                  if t in ('script','style') and self.hidden:self.hidden-=1;return
+                  if self.hidden:return
+                  if self.head and t==self.head[0]:
+                      s=norm(' '.join(self.head[1]));self.heads.append(s)
+                      if t=='h1':self.h1.append(s)
+                      self.head=None
+                  if t in ('td','th') and self.cell is not None:self.row.append(norm(' '.join(self.cell)));self.cell=None
+                  if t=='tr' and self.row is not None:self.table[1].append(self.row);self.row=None
+                  if t=='table' and self.table is not None:self.tables.append(self.table);self.table=None
+              @property
+              def text(self):return norm(' '.join(self.parts))
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**kw):raise Blocked('redirect forbidden')
+          def fetch(url):
+              need(url in {s[0] for s in SOURCES.values()}|{S4,M425}|{s[0] for s in ALTERNATIVES.values()},'source not allowed')
+              req=urllib.request.Request(url,headers={'User-Agent':'Depot-Prueftest public research audit','Accept':'text/html'})
+              with urllib.request.build_opener(NoRedirect()).open(req,timeout=35) as r:
+                  need(r.status==200 and r.geturl()==url,'wrong URL/status');need(r.headers.get_content_type() in ('text/html','application/xhtml+xml'),'not HTML');raw=r.read(25_000_001)
+              need(len(raw)<=25_000_000,'too large');return Page(raw.decode('utf-8-sig'),table_mode=url not in (S4,M425)),hashlib.sha256(raw).hexdigest()
+          def date_label(text,pattern):
+              a=re.findall(pattern,text,re.I);need(bool(a),'no source date');dates=set()
+              for v in a:
+                  for fmt in ('%Y-%m-%d','%b %d, %Y','%B %d, %Y'):
+                      try:dates.add(dt.datetime.strptime(v,fmt).date());break
+                      except ValueError:pass
+                  else:raise Blocked('date format unknown')
+              return only(list(dates))
+          def parse_panel(t,page,spec=None):
+              url,kind,year=spec or SOURCES[t];need(any(re.search(r'\b'+t+r'\b',h) for h in page.h1),'wrong issuer heading')
+              text=page.text;date=None;basis='EPS definition not independently established'
+              if kind=='delta':
+                  tables=[rows for head,rows in page.tables if head.lower()=='earnings per share forecast' and rows and rows[0]==['Year','Low','Average','High','Analysts']]
+                  row=only([r for r in only(tables)[1:] if r and r[0]==year]);need(len(row)==5,'bad table shape');_,lo,mean,hi,n=row
+                  date=date_label(text,r'Analyst estimates retrieved ([A-Za-z]+ \d{1,2}, \d{4})');need('Financial Modeling Prep' in text,'wrong provider')
+              elif kind=='bull':
+                  tables=[r for _,r in page.tables if r and r[0][0]=='Fiscal year' and year in r[0] and any(x and x[0]=='EPS, adjusted ($)' for x in r)]
+                  rows=only(tables); i=rows[0].index(year);start=only([j for j,x in enumerate(rows) if x and x[0]=='EPS, adjusted ($)']);block=rows[start+1:start+5];need([x[0] for x in block]==['Mean','Lowest estimate','Highest estimate','Analysts'],'bad EPS block');need(all(len(x)==len(rows[0]) for x in block),'bad column count');mean,lo,hi,n=[x[i] for x in block]
+                  date=date_label(text,r'Data: S&P Capital IQ.{0,80}?As of ([A-Za-z]+ \d{1,2}, \d{4})');basis='adjusted EPS (provider label)'
+              elif kind=='ticker':
+                  header=['Period','Period end','Revenue (avg)','Revenue range','Revenue growth','Analysts','EPS (avg)','EPS range','Analysts']; rows=only([r for _,r in page.tables if r and r[0]==header]);row=only([r for r in rows[1:] if r and r[0]==year]);need(len(row)==9 and row[1]=='2028-06-30','wrong period');mean=row[6];lo,hi=re.split(r'\s*[–−]\s*',row[7]);n=row[8];date=date_label(text,r'As of (\d{4}-\d{2}-\d{2})')
+              else:
+                  header=['Fiscal year to','Revenue','Range','Growth','EPS','Range','Growth','Analysts'];rows=only([r for _,r in page.tables if r and r[0]==header]);row=only([r for r in rows[1:] if r and r[0]==year]);need(len(row)==8,'bad table shape');mean=row[4];lo,hi=row[5].split(' to ');n=row[7]
+                  # Ratings/price dates do not establish the EPS panel date.
+              vals=[num(x) for x in (lo,mean,hi)];need(vals[0]<=vals[1]<=vals[2] and all(x>0 for x in vals),'invalid EPS range');need(re.fullmatch(r'[1-9]\d*',n) is not None,'invalid panel count')
+              return {'source':url,'period_label':year,'basis':basis,'panel_date':str(date) if date else None,'low':str(vals[0]),'mean':str(vals[1]),'high':str(vals[2]),'n':int(n)}
+          def panel_compare(p,m):
+              a=m['archived_panel']; same=all(D(str(p[k]))==D(a[k]) for k in ('low','mean','high','n'))
+              date=p['panel_date']; temporal='UNKNOWN_DATE' if not date else ('AFTER_CUTOFF' if dt.date.fromisoformat(date)>CUTOFF else 'DATED_AT_OR_BEFORE_CUTOFF')
+              return {'panel_values_match':same,'date_status':temporal,'base_within_range':D(p['low'])<=D(m['scenarios']['base']['eps'])<=D(p['high']),'base_minus_published_mean':str(D(m['scenarios']['base']['eps'])-D(p['mean'])),'status':'PUBLISHED_PANEL_MATCH' if same and temporal=='DATED_AT_OR_BEFORE_CUTOFF' else 'OPEN','basis_release':False,'historical_snapshot_release':False}
+          def calc(m):
+              p=num(m['price']);need(p>0 and m['price_date']=='2026-12-04','bad archived reference');need(set(m['scenarios'])=={'bear','base','bull'},'missing scenario');out={}
+              with localcontext() as c:
+                  c.prec=40
+                  for k,s in m['scenarios'].items():
+                      eps,pe,div=[num(s[i]) for i in ('eps','multiple','dividends')];need(eps>0 and pe>0 and div>=0,'invalid assumptions');target=eps*pe;ret=(target+div)/p-1;old=num(m['archived_return'][k]);need(abs(ret-old)<=D('0.00000001'),'archived return mismatch: '+k);out[k]={'target_usd':str(target),'return_pct':str((ret*100).quantize(D('.0001'))),'eps':str(eps),'pe':str(pe),'dividend_assumption':str(div)}
+                  b=m['scenarios']['base'];e,k,d=[num(b[i]) for i in ('eps','multiple','dividends')];need(p>d,'invalid dividend');out['break_even_pe']=str(((p-d)/e).quantize(D('.0001')));out['break_even_eps']=str(((p-d)/k).quantize(D('.0001')));out['stress']={str(shock):str((((e*(1-shock))*(k*(1-shock))+d)/p*100-100).quantize(D('.0001'))) for shock in (D('.10'),D('.20'),D('.30'))}
+              return out
+
+          def fusion(page):
+              text=page.text;need('FORM S-4' in text and 'MARVELL TECHNOLOGY, INC.' in text and 'December 1, 2026' in text,'wrong S4 identity')
+              ratios=set(re.findall(r'will be entitled to receive (\d+\.\d+) shares of Marvell Common Stock for each share of Lumentum Common Stock',text,re.I));ratio=num(only(list(ratios)));need(ratio>0,'bad ratio')
+              out={'ratio':str(ratio),'source':S4,'document_date':'2026-12-01'}
+              for t,name in [('MRVL','Marvell'),('LITE','Lumentum')]:
+                  matches=re.findall(r'multiple reference range for '+name+r' of (\d+\.\d+)x to (\d+\.\d+)x(.{0,1800}?)P\s*/\s*CY\s*2028E\s*\$\s*(\d+\.\d{2})\s*[–−-]\s*\$\s*(\d+\.\d{2})',text,re.I);lo,hi,context,vl,vh=only(matches);need('Adjusted EPS' in context and ('Standalone Forecasts' in context if t=='MRVL' else 'calendar year 2028' in context),'wrong EPS basis');lo,hi,vl,vh=map(num,(lo,hi,vl,vh));need(0<lo<hi,'bad multiple range');lower=max((vl-D('.125'))/lo,(vh-D('.125'))/hi);upper=min((vl+D('.125'))/lo,(vh+D('.125'))/hi);need(lower<=upper,'inconsistent rounded equity values');out[t]={'multiple_low':str(lo),'multiple_high':str(hi),'eps_implied_low':str(lower),'eps_implied_high':str(upper),'kind':'dated fairness opinion, not current or combined EPS'}
+              return out
+
+          def main():
+              raw=Path('models.json').read_bytes();models=json.loads(raw);need(set(models)==TICKERS,'wrong model set');out={'schema':'Depot-forecast-V177','archive_sha256':hashlib.sha256(raw).hexdigest(),'commit':os.getenv('GITHUB_SHA'),'run_id':os.getenv('GITHUB_RUN_ID'),'historical_reference':'2026-12-04','research_release':False,'rank_release':False,'purchase_release':False,'valuation_reasonableness_release':False,'scenario_arithmetic':{},'panels':{}}
+              for t,m in models.items():
+                  try:out['scenario_arithmetic'][t]=calc(m)
+                  except Exception as e:out['scenario_arithmetic'][t]={'error':str(e)}
+              for t,(u,_,_) in SOURCES.items():
+                  try:
+                      page,h=fetch(u);panel=parse_panel(t,page);out['panels'][t]={'sha256':h,**panel,**panel_compare(panel,models[t])}
+                  except Exception as e:out['panels'][t]={'source':u,'status':'BLOCKED','error':str(e)}
+                  time.sleep(.5)
+              try:
+                  page,h=fetch(S4);f=fusion(page);f['sha256']=h;f['reference_exchange_value']=str(D(f['ratio'])*D(models['MRVL']['price']));f['spread_pct']=str(((D(f['reference_exchange_value'])/D(models['LITE']['price'])-1)*100).quantize(D('.0001')));f['standalone_base_pe_inside_fairness_range']={t:D(f[t]['multiple_low'])<=D(models[t]['scenarios']['base']['multiple'])<=D(f[t]['multiple_high']) for t in ('MRVL','LITE')};out['fusion']=f
+              except Exception as e:out['fusion']={'status':'BLOCKED','error':str(e)}
+              # Management slides can be graphical; do not infer labels from flat numeric proximity.
+              out['MRVL_management_EPS']={'source':M425,'status':'OPEN_MANAGEMENT_SLIDE_MAPPING'}
+              out['quarterly_automation']='OPEN';out['arithmetic_complete']=all('error' not in x for x in out['scenario_arithmetic'].values());out['all_panels_dated_and_match']=all(x.get('status')=='PUBLISHED_PANEL_MATCH' for x in out['panels'].values());print(json.dumps(out,indent=2,sort_keys=True));return 0 if out['arithmetic_complete'] and out['all_panels_dated_and_match'] and 'ratio' in out['fusion'] else 1
+          if __name__=='__main__':sys.exit(main())
+          DEPOT_V178_1
+          cat > test_audit_forecasts.py <<'DEPOT_V178_2'
+          import copy,json,unittest
+          from pathlib import Path
+          from audit_forecasts import *
+
+          def table(rows):
+              from html import escape
+              return '<table>'+''.join('<tr>'+''.join('<td>'+escape(str(c))+'</td>' for c in r)+'</tr>' for r in rows)+'</table>'
+          def delta(t='AVGO',year='2028',lo='$24.74',mean='$30.47',hi='$43.35',n='40',date='Dec 1, 2026'):
+              return '<h1>Company ('+t+')</h1>Analyst estimates retrieved '+date+' · Source: Financial Modeling Prep<h2>Earnings per share forecast</h2>'+table([['Year','Low','Average','High','Analysts'],[year,lo,mean,hi,n]])
+          def bull():
+              return '<h1>Analog Devices Stock (ADI): Forecasts</h1>'+table([['Fiscal year','2029e','2028e'],['EPS, adjusted ($)'],['Mean','23.07','19.80'],['Lowest estimate','21.58','15.77'],['Highest estimate','24.50','24.00'],['Analysts','5','27'],['Revenue ($ bn)'],['Mean','23.4','20.9']])+'Data: S&P Capital IQ · Price delayed 15 min · As of Dec 5, 2026'
+          def ticker():
+              return '<h1>Coherent Corp. (COHR)</h1>As of 2026-11-26'+table([['Period','Period end','Revenue (avg)','Revenue range','Revenue growth','Analysts','EPS (avg)','EPS range','Analysts'],['FY2028','2028-06-30','$15.5B','$13.7B – $18.7B','+38.8%','22','$15.75','$12.47 – $18.04','24']])
+          def signal():
+              return '<h1>Microchip Technology (MCHP)</h1>'+table([['Fiscal year to','Revenue','Range','Growth','EPS','Range','Growth','Analysts'],['Mar 2029','$8.3bn','$7.9bn to $8.7bn','+12.5%','$5.16','$4.30 to $5.66','+16.9%','5']])
+          def s4():
+              return ('FORM S-4 MARVELL TECHNOLOGY, INC. December 1, 2026. holders will be entitled to receive 4.500 shares of Marvell Common Stock for each share of Lumentum Common Stock. '
+                      'multiple reference range for Marvell of 10.0x to 22.0x applied to Adjusted EPS in Marvell Standalone Forecasts. P / CY 2028E $ 128.75 – $283.50. '
+                      'multiple reference range for Lumentum of 13.0x to 22.0x applied to Adjusted EPS for calendar year 2028. P / CY 2028E $ 560.50 – $948.50')
+          class Tests(unittest.TestCase):
+              def setUp(self):self.m=json.loads(Path('models.json').read_text())
+              def test_all_archived_scenarios(self):
+                  self.assertEqual(set(self.m),TICKERS)
+                  for t,m in self.m.items():
+                      with self.subTest(t=t):self.assertEqual(len(set(calc(m))&{'bear','base','bull'}),3)
+              def test_wrong_return(self):
+                  m=copy.deepcopy(self.m['AVGO']);m['archived_return']['base']='9'
+                  with self.assertRaises(Blocked):calc(m)
+              def test_wrong_pe(self):
+                  m=copy.deepcopy(self.m['AVGO']);m['scenarios']['base']['multiple']='99'
+                  with self.assertRaises(Blocked):calc(m)
+              def test_wrong_eps(self):
+                  m=copy.deepcopy(self.m['AVGO']);m['scenarios']['bear']['eps']='999999'
+                  with self.assertRaises(Blocked):calc(m)
+              def test_wrong_date(self):
+                  m=copy.deepcopy(self.m['AVGO']);m['price_date']='2026-12-03'
+                  with self.assertRaises(Blocked):calc(m)
+              def test_wrong_price(self):
+                  m=copy.deepcopy(self.m['AVGO']);m['price']='300'
+                  with self.assertRaises(Blocked):calc(m)
+              def test_missing_scenario(self):
+                  m=copy.deepcopy(self.m['AVGO']);del m['scenarios']['bear']
+                  with self.assertRaises(Blocked):calc(m)
+              def test_nonfinite(self):
+                  for x in ('NaN','Infinity','1e6','1,000','10%'):
+                      with self.subTest(x=x),self.assertRaises(Blocked):num(x)
+              def test_delta(self):self.assertEqual(panel_compare(parse_panel('AVGO',Page(delta())),self.m['AVGO'])['status'],'PUBLISHED_PANEL_MATCH')
+              def test_wrong_issuer(self):
+                  with self.assertRaises(Blocked):parse_panel('AVGO',Page(delta(t='AMD')))
+              def test_wrong_period(self):
+                  with self.assertRaises(Blocked):parse_panel('AVGO',Page(delta(year='2027')))
+              def test_wrong_metric(self):
+                  with self.assertRaises(Blocked):parse_panel('AVGO',Page(delta().replace('Earnings per share forecast','Revenue forecast')))
+              def test_wrong_provider(self):
+                  with self.assertRaises(Blocked):parse_panel('AVGO',Page(delta().replace('Financial Modeling Prep','Fake Provider')))
+              def test_wrong_range(self):
+                  with self.assertRaises(Blocked):parse_panel('AVGO',Page(delta(mean='$99.00')))
+              def test_wrong_count(self):
+                  with self.assertRaises(Blocked):parse_panel('AVGO',Page(delta(n='0')))
+              def test_duplicate_table(self):
+                  with self.assertRaises(Blocked):parse_panel('AVGO',Page(delta()+delta()))
+              def test_changed_panel(self):self.assertEqual(panel_compare(parse_panel('AVGO',Page(delta(mean='$30.50'))),self.m['AVGO'])['status'],'OPEN')
+              def test_future_panel(self):self.assertEqual(panel_compare(parse_panel('AVGO',Page(delta(date='Dec 6, 2026'))),self.m['AVGO'])['date_status'],'AFTER_CUTOFF')
+              def test_absent_date(self):
+                  with self.assertRaises(Blocked):parse_panel('AVGO',Page(delta().replace('Analyst estimates retrieved Dec 1, 2026','')))
+              def test_bull(self):self.assertEqual(panel_compare(parse_panel('ADI',Page(bull())),self.m['ADI'])['status'],'PUBLISHED_PANEL_MATCH')
+              def test_bull_metric(self):
+                  with self.assertRaises(Blocked):parse_panel('ADI',Page(bull().replace('EPS, adjusted ($)','Revenue ($ bn)')))
+              def test_ticker(self):self.assertEqual(panel_compare(parse_panel('COHR',Page(ticker())),self.m['COHR'])['status'],'PUBLISHED_PANEL_MATCH')
+              def test_ticker_date(self):
+                  with self.assertRaises(Blocked):parse_panel('COHR',Page(ticker().replace('2028-06-30','2028-12-31')))
+              def test_signal(self):
+                  p=parse_panel('MCHP',Page(signal()));r=panel_compare(p,self.m['MCHP']);self.assertTrue(r['panel_values_match']);self.assertEqual(r['status'],'OPEN')
+              def test_fusion(self):
+                  f=fusion(Page(s4(),False));self.assertEqual(D(f['ratio']),D('4.500'));self.assertEqual(D(f['LITE']['multiple_high']),D(22));self.assertLess(D(f['LITE']['eps_implied_low']),D('43.12'))
+              def test_fusion_conflicting_ratio(self):
+                  with self.assertRaises(Blocked):fusion(Page(s4()+' will be entitled to receive 4.000 shares of Marvell Common Stock for each share of Lumentum Common Stock',False))
+              def test_fusion_wrong_basis(self):
+                  with self.assertRaises(Blocked):fusion(Page(s4().replace('Standalone Forecasts','Combined Forecasts'),False))
+              def test_fusion_conflicting_values(self):
+                  with self.assertRaises(Blocked):fusion(Page(s4().replace('$948.50','$900.00'),False))
+              def test_bad_source(self):
+                  with self.assertRaises(Blocked):fetch('https://fake.example')
+              def test_no_basis_release(self):
+                  r=panel_compare(parse_panel('AVGO',Page(delta())),self.m['AVGO']);self.assertFalse(r['basis_release']);self.assertFalse(r['historical_snapshot_release'])
+          if __name__=='__main__':unittest.main()
+          DEPOT_V178_2
+          cat > followup.py <<'DEPOT_V178_3'
+          """V178: supplemental diagnostics, never an investment or ranking release."""
+          import audit_forecasts as a
+          import json, os, sys, time, hashlib
+          from pathlib import Path
+          from decimal import Decimal as D
+
+          def compare_alternative(t,p,m):
+              a.need(p['source']==a.ALTERNATIVES[t][0],'unexpected alternative source')
+              a.need(p['period_label']==a.ALTERNATIVES[t][2],'unexpected period')
+              r=a.panel_compare(p,m)
+              # Different publishers can have different panels. Do not equate agreement
+              # of the central estimate with verification of the original panel.
+              return {**r,'status':'ALTERNATIVE_PANEL_OBSERVED','original_panel_release':False,
+                      'alternative_date_eligible':r['date_status']=='DATED_AT_OR_BEFORE_CUTOFF',
+                      'archived_panel':m['archived_panel'],
+                      'differences':{k:str(D(str(p[k]))-D(m['archived_panel'][k])) for k in ('low','mean','high','n')}}
+
+          def marvell_text_check(page):
+              s=page.text
+              a.need('December 1, 2026' in s and 'Marvell Technology' in s,'wrong filing identity')
+              # Do NOT infer chart mapping from text extraction order.
+              a.need('FY31 pro forma EPS' in s and 'Non-GAAP EPS' in s and 'FY29E / CY28E' in s and 'Marvell standalone' in s and 'Pro forma' in s,'slide labels missing')
+              a.need('~$13' in s and '~$14' in s,'slide values missing')
+              return {'status':'SLIDE_TEXT_RETRIEVED_MAPPING_NOT_AUTOMATED','source':a.M425,'visual_source':a.M425.rsplit('/',1)[0]+'/tm2630233d5_425img008.jpg','mapping_release':False}
+
+          def main():
+              raw=Path('models.json').read_bytes();models=json.loads(raw);a.need(set(models)==a.TICKERS,'wrong model set')
+              # Lock exact historical inputs separately from source cross-checks.
+              a.need(hashlib.sha256(raw).hexdigest()=='e22c88b21e2280b9e1d0830efc689d6305361810a21ee237ff7c55b522c7547e','archived model bytes changed')
+              out={'schema':'Depot-forecast-V178-supplement','run_id':os.getenv('GITHUB_RUN_ID'),'commit':os.getenv('GITHUB_SHA'),'alternatives':{},'prior_run_id':'47584384782','research_release':False,'rank_release':False,'purchase_release':False,'valuation_reasonableness_release':False,'quarterly_automation':'OPEN'}
+              for t,spec in a.ALTERNATIVES.items():
+                  try:
+                      page,h=a.fetch(spec[0]);p=a.parse_panel(t,page,spec);out['alternatives'][t]={**p,'sha256':h,**compare_alternative(t,p,models[t])}
+                  except Exception as e:out['alternatives'][t]={'source':spec[0],'status':'BLOCKED','error':str(e)}
+                  time.sleep(.5)
+              try:
+                  page,h=a.fetch(a.M425);out['marvell']={**marvell_text_check(page),'sha256':h}
+              except Exception as e:out['marvell']={'status':'BLOCKED','error':str(e)}
+              out['diagnostics_complete']=all(x['status']=='ALTERNATIVE_PANEL_OBSERVED' and x['alternative_date_eligible'] for x in out['alternatives'].values()) and out['marvell']['status']=='SLIDE_TEXT_RETRIEVED_MAPPING_NOT_AUTOMATED'
+              print(json.dumps(out,indent=2,sort_keys=True));return 0 if out['diagnostics_complete'] else 1
+          if __name__=='__main__':sys.exit(main())
+          DEPOT_V178_3
+          cat > test_followup.py <<'DEPOT_V178_4'
+          import unittest,json
+          from pathlib import Path
+          from audit_forecasts import *
+          from followup import compare_alternative,marvell_text_check
+          from test_audit_forecasts import delta,table
+
+          def cohr():return delta('COHR','2028','$14.02','$16.09','$18.09','18','Dec 4, 2026')
+          def mchp():return '<h1>Microchip Technology (MCHP)</h1>'+table([['Fiscal year','2029e','2028e'],['EPS, adjusted ($)'],['Mean','5.15','4.46'],['Lowest estimate','4.95','4.09'],['Highest estimate','5.51','4.80'],['Analysts','11','25']])+'Data: S&P Capital IQ · Price delayed 15 min · As of Dec 5, 2026'
+          def slide():return 'Marvell Technology December 1, 2026 FY31 pro forma EPS of >$35 Non-GAAP EPS Marvell standalone Pro forma ~$13 ~$14 FY29E / CY28E'
+          class SupplementTests(unittest.TestCase):
+              def setUp(self):self.m=json.loads(Path('models.json').read_text())
+              def compare(self,t,s):return compare_alternative(t,parse_panel(t,Page(s),ALTERNATIVES[t]),self.m[t])
+              def test_cohr(self):
+                  r=self.compare('COHR',cohr());self.assertEqual(r['differences']['mean'],'0.34');self.assertFalse(r['original_panel_release']);self.assertFalse(r['panel_values_match']);self.assertTrue(r['base_within_range'])
+              def test_mchp(self):
+                  r=self.compare('MCHP',mchp());self.assertEqual(r['differences']['mean'],'-0.01');self.assertTrue(r['base_within_range']);self.assertFalse(r['historical_snapshot_release'])
+              def test_wrong_issuer(self):
+                  with self.assertRaises(Blocked):self.compare('COHR',cohr().replace('COHR','AMD'))
+              def test_wrong_period(self):
+                  with self.assertRaises(Blocked):self.compare('COHR',cohr().replace('2028','2029'))
+              def test_wrong_mchp_metric(self):
+                  with self.assertRaises(Blocked):self.compare('MCHP',mchp().replace('EPS, adjusted ($)','Revenue ($ bn)'))
+              def test_future(self):self.assertFalse(self.compare('MCHP',mchp().replace('Dec 5, 2026','Dec 6, 2026'))['alternative_date_eligible'])
+              def test_wrong_source(self):
+                  p=parse_panel('COHR',Page(cohr()),ALTERNATIVES['COHR']);p['source']='https://fake.example'
+                  with self.assertRaises(Blocked):compare_alternative('COHR',p,self.m['COHR'])
+              def test_slide_mapping_not_released(self):self.assertFalse(marvell_text_check(Page(slide(),False))['mapping_release'])
+              def test_slide_wrong_period(self):
+                  with self.assertRaises(Blocked):marvell_text_check(Page(slide().replace('FY29E / CY28E','FY30E / CY29E'),False))
+              def test_slide_missing_number(self):
+                  with self.assertRaises(Blocked):marvell_text_check(Page(slide().replace('~$14','~$99'),False))
+          if __name__=='__main__':unittest.main()
+          DEPOT_V178_4
+          python3 -m unittest -v
+      - name: Alternative Prognosequellen und Managementfolie
+        run: python3 -u followup.py
