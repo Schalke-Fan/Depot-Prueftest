@@ -1,0 +1,41 @@
+name: Depot Kontrolltest
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/main.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  kontrolltest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+
+    steps:
+      - name: Unabhaengige Python-Pruefung
+        run: |
+          python3 - <<'PY'
+          from decimal import Decimal
+
+          def pruefen(alt, neu, behauptung):
+              ergebnis = (Decimal(neu) / Decimal(alt) - 1) * 100
+              if ergebnis != Decimal(behauptung):
+                  raise ValueError("Falsches Ergebnis")
+              return ergebnis
+
+          assert pruefen(100, 120, 20) == 20
+          print("TEST 1: Richtige Berechnung akzeptiert")
+
+          try:
+              pruefen(100, 120, 999)
+          except ValueError:
+              print("TEST 2: Falsche Berechnung abgewiesen")
+          else:
+              raise RuntimeError("Kontrolle versagt")
+
+          print("KONTROLLTEST BESTANDEN")
+          PY
